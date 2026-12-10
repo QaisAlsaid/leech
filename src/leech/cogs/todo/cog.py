@@ -18,12 +18,14 @@ import time
 from .service import (
     Perms,
     TaskOrigin,
+    TodoContainer,
     TodoService,
     UNDO_KEEP,
     UNSET,
     task_label,
 )
 from . import due as due_mod
+from io import BytesIO
 
 _logger = logging.getLogger(__name__)
 
@@ -190,6 +192,7 @@ class TodoCog(Cog):
             **self.get_log(),
             **self.get_backup(),
             **self.get_restore(),
+            **self.get_dump(),
         }
 
     def get_undo(self) -> dict[str, Command]:
@@ -712,6 +715,18 @@ class TodoCog(Cog):
         )
         return {activate.name: activate}
 
+    def get_dump(self) -> dict[str, Command]:
+        dump = Command(
+            name="dump",
+            description="get a json file of your todos",
+            usage_example=">todo dump",
+            arguments=[],
+            subcommands={},
+            binding=NativeBinding(self.dump_handler),
+        )
+        return {dump.name: dump}
+
+
     async def undo_handler(self, invocation: Invocation):
         undone = self.todo.undo(invocation.message.author.id)
         if undone is None:
@@ -845,6 +860,15 @@ class TodoCog(Cog):
             guild_id=getattr(message.guild, "id", None),
             user_id=message.author.id,
         )
+
+    async def dump_handler(self, invocation: Invocation):
+        user = invocation.message.author.id
+        container = self.todo.ensure_container(user)
+        schema = str(TodoContainer.model_json_schema())
+        json = str(container.model_dump(mode="json"))
+        files = [discord.File(BytesIO(schema.encode()), filename='schema.json'),
+        discord.File(BytesIO(schema.encode()), filename='your_data.json')]
+        await invocation.message.reply("here is your data.", files=files)
 
     async def add_handler(self, invocation: Invocation):
         task = invocation.arguments["task"]
