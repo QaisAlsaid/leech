@@ -865,9 +865,9 @@ class TodoCog(Cog):
         user = invocation.message.author.id
         container = self.todo.ensure_container(user)
         schema = str(TodoContainer.model_json_schema())
-        json = str(container.model_dump(mode="json"))
+        data = str(container.model_dump(mode="json"))
         files = [discord.File(BytesIO(schema.encode()), filename='schema.json'),
-        discord.File(BytesIO(schema.encode()), filename='your_data.json')]
+        discord.File(BytesIO(data.encode()), filename='your_data.json')]
         await invocation.message.reply("here is your data.", files=files)
 
     async def add_handler(self, invocation: Invocation):
